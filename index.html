@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="th" data-bs-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MD Studio — เครื่องมือสร้างเอกสาร Markdown</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css">
+<link id="hljsTheme" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/stackoverflow-light.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+
+<style>
+  :root{
+    --ink:#1B2430;
+    --paper:#FBF8F3;
+    --paper-deep:#F1EADA;
+    --slate:#6B7280;
+    --accent:#C8732B;
+    --accent-soft:#F0DCC0;
+    --surface:#FFFFFF;
+    --text:#23262B;
+    --border:#E6DCC6;
+    --shadow: rgba(27,36,48,0.10);
+  }
+  html[data-bs-theme="dark"]{
+    --ink:#F1ECE0;
+    --paper:#161A20;
+    --paper-deep:#1C2128;
+    --slate:#97A1AC;
+    --accent:#E2924B;
+    --accent-soft:#3A2C1C;
+    --surface:#1B1F25;
+    --text:#E7E3D8;
+    --border:#2B313B;
+    --shadow: rgba(0,0,0,0.45);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ height:100%; }
+  body{
+    margin:0;
+    font-family:'Sarabun',sans-serif;
+    background:var(--paper-deep);
+    color:var(--text);
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--ink);
+    color:var(--paper);
+    padding:.55rem .9rem;
+    display:flex;
+    align-items:center;
+    gap:.6rem;
+    flex-wrap:wrap;
+    flex-shrink:0;
+    border-bottom:1px solid var(--shadow);
+  }
+  .brand{
+    display:flex;align-items:center;gap:.5rem;
+    font-weight:700;letter-spacing:.2px;color:var(--paper);
+    margin-right:.4rem;white-space:nowrap;
+  }
+  .brand i{ color:var(--accent); font-size:1.15rem; }
+  .filename-wrap{
+    display:flex;align-items:center;background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);border-radius:.5rem;
+    padding:.15rem .15rem .15rem .65rem;
+  }
+  .filename-wrap .ext{ color:var(--slate); padding-right:.5rem; font-size:.85rem; }
+  #filename{
+    background:transparent;border:none;color:var(--paper);
+    font-size:.9rem;width:150px;padding:.25rem .2rem;
+  }
+  #filename:focus{ outline:none; }
+  .topbar .btn{ --bs-btn-font-size:.85rem; }
+  .topbar-right{ margin-left:auto; display:flex; gap:.4rem; align-items:center; }
+  .btn-ink{
+    background:rgba(255,255,255,.08); color:var(--paper); border:1px solid rgba(255,255,255,.18);
+  }
+  .btn-ink:hover{ background:rgba(255,255,255,.16); color:var(--paper); }
+  .btn-accent{ background:var(--accent); border:1px solid var(--accent); color:#fff; font-weight:600; }
+  .btn-accent:hover{ background:#b3631f; border-color:#b3631f; color:#fff; }
+
+  /* ---------- Formatting toolbar ---------- */
+  .formatbar{
+    background:var(--surface);
+    border-bottom:1px solid var(--border);
+    padding:.4rem .75rem;
+    display:flex;
+    align-items:center;
+    gap:.4rem;
+    flex-wrap:wrap;
+    flex-shrink:0;
+  }
+  .formatbar .btn{
+    color:var(--text); border-color:var(--border); background:transparent;
+  }
+  .formatbar .btn:hover{ background:var(--accent-soft); border-color:var(--accent); color:var(--ink); }
+  .formatbar .btn.active-format{ background:var(--accent-soft); border-color:var(--accent); }
+  .formatbar .divider-v{ width:1px; height:22px; background:var(--border); margin:0 .3rem; }
+  .view-toggle{ margin-left:auto; }
+
+  /* ---------- Main area ---------- */
+  .main-area{ flex:1; display:flex; overflow:hidden; height:100%; }
+  .editor-pane, .preview-pane{
+    flex:1 1 50%; min-width:0; overflow:auto; position:relative;
+  }
+  .editor-pane{
+    background:var(--paper);
+    box-shadow: inset -14px 0 18px -16px var(--shadow);
+    height:100%;
+  }
+  .preview-pane{
+    background:var(--surface);
+    box-shadow: inset 14px 0 18px -16px var(--shadow);
+  }
+  .editor-pane::before{
+    content:"";
+    position:absolute; top:0; bottom:0; left:46px; width:1px;
+    background:rgba(200,115,43,.28);
+    pointer-events:none;
+  }
+  #editor{
+    width:100%; min-height:98%;
+    border:none; resize:none; outline:none;
+    background:transparent; color:var(--text);
+    font-family:'Sarabun',sans-serif; font-size:1rem; line-height:1.85;
+    padding:1.25rem 1.5rem 3rem 56px;
+  }
+  .preview-inner{ max-width:760px; padding:1.5rem 2rem 3rem; margin:0 auto; line-height:1.8; }
+  .preview-inner h1,.preview-inner h2,.preview-inner h3{ color:var(--ink); font-weight:700; }
+  .preview-inner h1{ border-bottom:2px solid var(--border); padding-bottom:.4rem; }
+  .preview-inner h2{ border-bottom:1px solid var(--border); padding-bottom:.3rem; }
+  .preview-inner blockquote{
+    border-left:4px solid var(--accent); margin:0 0 1rem; padding:.2rem 1rem;
+    color:var(--slate); background:var(--accent-soft);
+  }
+  .preview-inner code{ font-family:'JetBrains Mono',monospace; font-size:.88em; }
+  .preview-inner :not(pre) > code{
+    background:var(--accent-soft); padding:.15em .4em; border-radius:.3em;
+  }
+  .preview-inner pre{ border-radius:.5rem; padding:1rem; overflow:auto; }
+  .preview-inner table{ width:100%; border-collapse:collapse; margin-bottom:1rem; }
+  .preview-inner th,.preview-inner td{ border:1px solid var(--border); padding:.5rem .7rem; }
+  .preview-inner th{ background:var(--paper-deep); }
+  .preview-inner img{ max-width:100%; border-radius:.4rem; }
+  .preview-inner hr{ border-color:var(--border); margin:1.5rem 0; }
+  .preview-inner a{ color:var(--accent); }
+  .preview-empty{ color:var(--slate); text-align:center; padding-top:3rem; font-style:italic; }
+
+  /* view modes */
+  .main-area.mode-edit .preview-pane{ display:none; }
+  .main-area.mode-edit .editor-pane{ flex:1 1 100%; }
+  .main-area.mode-preview .editor-pane{ display:none; }
+  .main-area.mode-preview .preview-pane{ flex:1 1 100%; }
+
+  /* ---------- Status bar ---------- */
+  .statusbar{
+    flex-shrink:0; background:var(--ink); color:var(--slate);
+    font-size:.78rem; padding:.3rem .9rem; display:flex; gap:1rem;
+    border-top:1px solid var(--shadow);
+  }
+  .statusbar span{ white-space:nowrap; }
+  .statusbar .grow{ flex:1; }
+
+  @media (max-width:768px){
+    .main-area.mode-split{ flex-direction:column; }
+    .main-area.mode-split .editor-pane,
+    .main-area.mode-split .preview-pane{ flex:1 1 50%; }
+    #filename{ width:100px; }
+    .brand span.full{ display:none; }
+    .statusbar{ font-size:.7rem; gap:.6rem; overflow-x:auto; }
+  }
+
+  .dropdown-menu{ font-size:.9rem; }
+  .modal-content{ background:var(--surface); color:var(--text); }
+  .cheat-table th{ white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<div class="topbar">
+  <div class="brand"><i class="bi bi-journal-richtext"></i><span class="full">MD Studio</span></div>
+
+  <div class="filename-wrap">
+    <input type="text" id="filename" value="เอกสารไม่มีชื่อ" spellcheck="false">
+    <span class="ext">.md</span>
+  </div>
+
+  <button class="btn btn-sm btn-ink" id="btnNew" title="เอกสารใหม่"><i class="bi bi-file-earmark-plus"></i></button>
+  <button class="btn btn-sm btn-ink" id="btnOpen" title="เปิดไฟล์ .md"><i class="bi bi-folder2-open"></i></button>
+
+  <div class="dropdown">
+    <button class="btn btn-sm btn-ink dropdown-toggle" data-bs-toggle="dropdown" title="เทมเพลต">
+      <i class="bi bi-stack"></i> <span class="full">เทมเพลต</span>
+    </button>
+    <ul class="dropdown-menu">
+      <li><a class="dropdown-item" href="#" data-tpl="blank">เอกสารเปล่า</a></li>
+      <li><a class="dropdown-item" href="#" data-tpl="readme">README โปรเจกต์</a></li>
+      <li><a class="dropdown-item" href="#" data-tpl="meeting">บันทึกการประชุม</a></li>
+      <li><a class="dropdown-item" href="#" data-tpl="blog">บทความบล็อก</a></li>
+    </ul>
+  </div>
+
+  <input type="file" id="fileInput" accept=".md,.markdown,.txt" hidden>
+
+  <div class="topbar-right">
+    <button class="btn btn-sm btn-ink" id="btnExportHtml" title="ส่งออกเป็น HTML"><i class="bi bi-filetype-html"></i></button>
+    <button class="btn btn-sm btn-accent" id="btnSave" title="บันทึกเป็นไฟล์ .md (Ctrl+S)">
+      <i class="bi bi-download"></i> <span class="full">บันทึก .md</span>
+    </button>
+    <button class="btn btn-sm btn-ink" id="btnTheme" title="สลับธีมสว่าง/มืด"><i class="bi bi-moon-stars"></i></button>
+    <button class="btn btn-sm btn-ink" id="btnHelp" title="คู่มือ Markdown"><i class="bi bi-question-circle"></i></button>
+  </div>
+</div>
+
+<!-- ============ FORMATTING TOOLBAR ============ -->
+<div class="formatbar">
+  <button class="btn btn-sm" data-action="bold" title="ตัวหนา (Ctrl+B)"><i class="bi bi-type-bold"></i></button>
+  <button class="btn btn-sm" data-action="italic" title="ตัวเอียง (Ctrl+I)"><i class="bi bi-type-italic"></i></button>
+  <button class="btn btn-sm" data-action="strike" title="ขีดทับ"><i class="bi bi-type-strikethrough"></i></button>
+
+  <div class="divider-v"></div>
+
+  <div class="dropdown">
+    <button class="btn btn-sm dropdown-toggle" data-bs-toggle="dropdown" title="หัวข้อ"><i class="bi bi-type-h1"></i></button>
+    <ul class="dropdown-menu">
+      <li><a class="dropdown-item" href="#" data-heading="1">หัวข้อ 1</a></li>
+      <li><a class="dropdown-item" href="#" data-heading="2">หัวข้อ 2</a></li>
+      <li><a class="dropdown-item" href="#" data-heading="3">หัวข้อ 3</a></li>
+      <li><a class="dropdown-item" href="#" data-heading="4">หัวข้อ 4</a></li>
+      <li><hr class="dropdown-divider"></li>
+      <li><a class="dropdown-item" href="#" data-heading="0">ย่อหน้าปกติ</a></li>
+    </ul>
+  </div>
+
+  <button class="btn btn-sm" data-action="quote" title="คำพูดอ้างอิง"><i class="bi bi-blockquote-left"></i></button>
+  <button class="btn btn-sm" data-action="code" title="โค้ดอินไลน์"><i class="bi bi-code-slash"></i></button>
+  <button class="btn btn-sm" data-action="codeblock" title="บล็อกโค้ด"><i class="bi bi-code-square"></i></button>
+
+  <div class="divider-v"></div>
+
+  <button class="btn btn-sm" data-action="link" title="ลิงก์ (Ctrl+K)"><i class="bi bi-link-45deg"></i></button>
+  <button class="btn btn-sm" data-action="image" title="รูปภาพ"><i class="bi bi-image"></i></button>
+
+  <div class="divider-v"></div>
+
+  <button class="btn btn-sm" data-action="ul" title="รายการ"><i class="bi bi-list-ul"></i></button>
+  <button class="btn btn-sm" data-action="ol" title="รายการลำดับ"><i class="bi bi-list-ol"></i></button>
+  <button class="btn btn-sm" data-action="task" title="รายการงาน"><i class="bi bi-check2-square"></i></button>
+  <button class="btn btn-sm" data-action="table" title="ตาราง"><i class="bi bi-table"></i></button>
+  <button class="btn btn-sm" data-action="hr" title="เส้นแบ่ง"><i class="bi bi-dash-lg"></i></button>
+
+  <div class="btn-group btn-group-sm view-toggle" role="group">
+    <button class="btn" data-view="edit" title="แก้ไขเท่านั้น"><i class="bi bi-pencil-square"></i></button>
+    <button class="btn" data-view="split" title="แยกหน้าจอ"><i class="bi bi-layout-split"></i></button>
+    <button class="btn" data-view="preview" title="ตัวอย่างเท่านั้น"><i class="bi bi-eye"></i></button>
+  </div>
+</div>
+
+<!-- ============ MAIN AREA ============ -->
+<div class="main-area mode-split" id="mainArea">
+  <div class="editor-pane">
+    <textarea id="editor" spellcheck="false" placeholder="พิมพ์ Markdown ของคุณที่นี่..."></textarea>
+  </div>
+  <div class="preview-pane">
+    <div class="preview-inner" id="preview"></div>
+  </div>
+</div>
+
+<!-- ============ STATUS BAR ============ -->
+<div class="statusbar">
+  <span id="stWords">คำ: 0</span>
+  <span id="stChars">ตัวอักษร: 0</span>
+  <span id="stLines">บรรทัด: 1</span>
+  <span id="stRead">~0 นาทีในการอ่าน</span>
+  <span class="grow"></span>
+  <span id="stSaved">ยังไม่ได้บันทึก</span>
+</div>
+
+<!-- ============ HELP MODAL ============ -->
+<div class="modal fade" id="helpModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-journal-richtext"></i> คู่มือการใช้งาน Markdown</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <table class="table table-sm cheat-table">
+          <thead><tr><th>รูปแบบ</th><th>คำอธิบาย</th></tr></thead>
+          <tbody>
+            <tr><td><code># ข้อความ</code></td><td>หัวข้อระดับ 1 (ใช้ <code>##</code>, <code>###</code> สำหรับระดับย่อย)</td></tr>
+            <tr><td><code>**ข้อความ**</code></td><td>ตัวหนา</td></tr>
+            <tr><td><code>*ข้อความ*</code></td><td>ตัวเอียง</td></tr>
+            <tr><td><code>~~ข้อความ~~</code></td><td>ขีดทับ</td></tr>
+            <tr><td><code>&gt; ข้อความ</code></td><td>คำพูดอ้างอิง</td></tr>
+            <tr><td><code>`โค้ด`</code></td><td>โค้ดอินไลน์</td></tr>
+            <tr><td>ครอบด้วย <code>```</code></td><td>บล็อกโค้ดหลายบรรทัด</td></tr>
+            <tr><td><code>[ข้อความ](url)</code></td><td>ลิงก์</td></tr>
+            <tr><td><code>![alt](url)</code></td><td>รูปภาพ</td></tr>
+            <tr><td><code>- ข้อความ</code></td><td>รายการแบบไม่มีลำดับ</td></tr>
+            <tr><td><code>1. ข้อความ</code></td><td>รายการแบบมีลำดับ</td></tr>
+            <tr><td><code>- [ ] งาน</code></td><td>รายการงาน (เช็คลิสต์)</td></tr>
+            <tr><td><code>| A | B |</code></td><td>ตาราง (ดูปุ่ม "ตาราง" เพื่อแทรกโครงตาราง)</td></tr>
+            <tr><td><code>---</code></td><td>เส้นแบ่งแนวนอน</td></tr>
+          </tbody>
+        </table>
+        <p class="text-secondary small mb-0">ปุ่มลัด: <code>Ctrl+B</code> ตัวหนา · <code>Ctrl+I</code> ตัวเอียง · <code>Ctrl+K</code> ลิงก์ · <code>Ctrl+S</code> บันทึกไฟล์</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.3/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.0.6/purify.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+<script>
+(function(){
+  const editor = document.getElementById('editor');
+  const preview = document.getElementById('preview');
+  const filenameInput = document.getElementById('filename');
+  const mainArea = document.getElementById('mainArea');
+  const fileInput = document.getElementById('fileInput');
+
+  marked.setOptions({ breaks:true, gfm:true });
+
+  /* ---------------- Templates ---------------- */
+  const templates = {
+    blank: "# เอกสารใหม่\n\nเริ่มเขียนที่นี่...\n",
+    readme: [
+      "# ชื่อโปรเจกต์",
+      "",
+      "คำอธิบายสั้น ๆ ว่าโปรเจกต์นี้ทำอะไร และทำไมถึงมีประโยชน์",
+      "",
+      "## การติดตั้ง",
+      "",
+      "```bash",
+      "npm install ชื่อแพ็กเกจ",
+      "```",
+      "",
+      "## วิธีใช้งาน",
+      "",
+      "```js",
+      "const example = require('ชื่อแพ็กเกจ');",
+      "example.run();",
+      "```",
+      "",
+      "## คุณสมบัติ",
+      "",
+      "- ฟีเจอร์ที่หนึ่ง",
+      "- ฟีเจอร์ที่สอง",
+      "- ฟีเจอร์ที่สาม",
+      "",
+      "## การร่วมพัฒนา",
+      "",
+      "ยินดีรับ Pull Request หากต้องการเปลี่ยนแปลงใหญ่ กรุณาเปิด Issue เพื่อพูดคุยก่อน",
+      "",
+      "## สัญญาอนุญาต",
+      "",
+      "[MIT](LICENSE)",
+      ""
+    ].join("\n"),
+    meeting: [
+      "# บันทึกการประชุม",
+      "",
+      "**วันที่:** ",
+      "**ผู้เข้าร่วม:** ",
+      "**ผู้บันทึก:** ",
+      "",
+      "## วาระการประชุม",
+      "",
+      "1. หัวข้อที่หนึ่ง",
+      "2. หัวข้อที่สอง",
+      "",
+      "## รายละเอียดการพูดคุย",
+      "",
+      "### หัวข้อที่หนึ่ง",
+      "",
+      "### หัวข้อที่สอง",
+      "",
+      "## มติ / สิ่งที่ต้องดำเนินการ",
+      "",
+      "- [ ] งานที่ 1 — ผู้รับผิดชอบ: ",
+      "- [ ] งานที่ 2 — ผู้รับผิดชอบ: ",
+      "",
+      "## การประชุมครั้งต่อไป",
+      "",
+      "**วันที่:** ",
+      ""
+    ].join("\n"),
+    blog: [
+      "# ชื่อบทความ",
+      "",
+      "เกริ่นนำสั้น ๆ ที่ดึงดูดผู้อ่านให้อยากอ่านต่อ",
+      "",
+      "## หัวข้อย่อยที่หนึ่ง",
+      "",
+      "เนื้อหา...",
+      "",
+      "## หัวข้อย่อยที่สอง",
+      "",
+      "เนื้อหา...",
+      "",
+      "## สรุป",
+      "",
+      "สรุปประเด็นสำคัญและข้อคิดส่งท้าย",
+      ""
+    ].join("\n")
+  };
+
+  const welcome = [
+    "# ยินดีต้อนรับสู่ MD Studio",
+    "",
+    "นี่คือเครื่องมือสร้างเอกสาร **Markdown** แบบเรียลไทม์ พิมพ์ทางด้านซ้าย แล้วดูผลลัพธ์ทางด้านขวา",
+    "",
+    "## วิธีใช้งาน",
+    "",
+    "1. ใช้แถบเครื่องมือด้านบนเพื่อแทรกรูปแบบ Markdown อย่างรวดเร็ว",
+    "2. กด **บันทึก .md** เพื่อดาวน์โหลดเอกสารของคุณ",
+    "3. ลองเปิดเมนู *เทมเพลต* เพื่อเริ่มจาก README, บันทึกการประชุม หรือบทความบล็อก",
+    "",
+    "## ตัวอย่างการจัดรูปแบบ",
+    "",
+    "- **ตัวหนา** และ *ตัวเอียง*",
+    "- ~~ขีดทับ~~",
+    "- `โค้ดอินไลน์`",
+    "",
+    "> นี่คือคำพูดอ้างอิง ใช้สำหรับเน้นข้อความสำคัญ",
+    "",
+    "```js",
+    "function สวัสดี() {",
+    "  console.log('สวัสดี Markdown!');",
+    "}",
+    "```",
+    "",
+    "| คอลัมน์ A | คอลัมน์ B |",
+    "| --- | --- |",
+    "| ข้อมูล 1 | ข้อมูล 2 |",
+    "",
+    "ลบข้อความนี้ทั้งหมดแล้วเริ่มเขียนเอกสารของคุณได้เลย ✨",
+    ""
+  ].join("\n");
+
+  editor.value = welcome;
+
+  /* ---------------- Editing helpers ---------------- */
+  function focusAndSync(){ editor.focus(); renderPreview(); updateStatus(); }
+
+  function wrapSelection(before, after, placeholder){
+    const start = editor.selectionStart, end = editor.selectionEnd;
+    const selected = editor.value.substring(start, end) || placeholder;
+    editor.setRangeText(before + selected + after, start, end, 'select');
+    focusAndSync();
+  }
+
+  function insertAtCursor(text){
+    const start = editor.selectionStart, end = editor.selectionEnd;
+    editor.setRangeText(text, start, end, 'end');
+    focusAndSync();
+  }
+
+  function transformLines(fn){
+    const start = editor.selectionStart, end = editor.selectionEnd;
+    const value = editor.value;
+    let lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    let lineEnd = value.indexOf('\n', end);
+    if (lineEnd === -1) lineEnd = value.length;
+    const block = value.substring(lineStart, lineEnd);
+    const lines = block.split('\n');
+    const newLines = lines.map((line, i) => fn(line, i));
+    editor.setRangeText(newLines.join('\n'), lineStart, lineEnd, 'select');
+    focusAndSync();
+  }
+
+  const actions = {
+    bold: () => wrapSelection('**', '**', 'ข้อความตัวหนา'),
+    italic: () => wrapSelection('*', '*', 'ข้อความตัวเอียง'),
+    strike: () => wrapSelection('~~', '~~', 'ข้อความขีดทับ'),
+    quote: () => transformLines(l => l.startsWith('> ') ? l.slice(2) : '> ' + l),
+    code: () => wrapSelection('`', '`', 'โค้ด'),
+    codeblock: () => wrapSelection('```\n', '\n```', 'วางโค้ดที่นี่'),
+    link: () => wrapSelection('[', '](https://)', 'ข้อความลิงก์'),
+    image: () => wrapSelection('![', '](https://)', 'คำอธิบายรูปภาพ'),
+    ul: () => transformLines(l => /^[-*]\s/.test(l) ? l.replace(/^[-*]\s/, '') : '- ' + l),
+    ol: () => transformLines((l, i) => /^\d+\.\s/.test(l) ? l.replace(/^\d+\.\s/, '') : (i + 1) + '. ' + l),
+    task: () => transformLines(l => /^- \[[ x]\]\s/.test(l) ? l.replace(/^- \[[ x]\]\s/, '') : '- [ ] ' + l.replace(/^[-*]\s/, '')),
+    table: () => insertAtCursor('\n| คอลัมน์ A | คอลัมน์ B | คอลัมน์ C |\n| --- | --- | --- |\n| ข้อมูล | ข้อมูล | ข้อมูล |\n\n'),
+    hr: () => insertAtCursor('\n\n---\n\n')
+  };
+
+  document.querySelectorAll('[data-action]').forEach(btn => {
+    btn.addEventListener('click', () => actions[btn.dataset.action]());
+  });
+
+  document.querySelectorAll('[data-heading]').forEach(item => {
+    item.addEventListener('click', e => {
+      e.preventDefault();
+      const level = parseInt(item.dataset.heading, 10);
+      transformLines(l => {
+        const stripped = l.replace(/^#{1,6}\s*/, '');
+        return level === 0 ? stripped : '#'.repeat(level) + ' ' + stripped;
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-tpl]').forEach(item => {
+    item.addEventListener('click', e => {
+      e.preventDefault();
+      if (editor.value.trim() !== '' && !confirm('แทนที่เนื้อหาปัจจุบันด้วยเทมเพลตนี้? การเปลี่ยนแปลงที่ไม่ได้บันทึกจะหายไป')) return;
+      editor.value = templates[item.dataset.tpl];
+      if (item.dataset.tpl !== 'blank') filenameInput.value = item.textContent.trim();
+      focusAndSync();
+    });
+  });
+
+  /* ---------------- View toggle ---------------- */
+  document.querySelectorAll('[data-view]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      mainArea.className = 'main-area mode-' + btn.dataset.view;
+      document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('active-format', b === btn));
+    });
+  });
+
+  /* ---------------- Rendering ---------------- */
+  function renderPreview(){
+    const raw = editor.value;
+    if (raw.trim() === '') {
+      preview.innerHTML = '<p class="preview-empty">ตัวอย่างเอกสารจะแสดงที่นี่</p>';
+      return;
+    }
+    const html = DOMPurify.sanitize(marked.parse(raw));
+    preview.innerHTML = html;
+    preview.querySelectorAll('pre code').forEach(block => { try { hljs.highlightElement(block); } catch(e){} });
+  }
+
+  function updateStatus(){
+    const text = editor.value;
+    const trimmed = text.trim();
+    const words = trimmed === '' ? 0 : trimmed.split(/\s+/).filter(Boolean).length;
+    const chars = text.length;
+    const lines = text === '' ? 1 : text.split('\n').length;
+    const minutes = Math.max(1, Math.round(words / 200));
+    document.getElementById('stWords').textContent = 'คำ: ' + words;
+    document.getElementById('stChars').textContent = 'ตัวอักษร: ' + chars;
+    document.getElementById('stLines').textContent = 'บรรทัด: ' + lines;
+    document.getElementById('stRead').textContent = '~' + (words === 0 ? 0 : minutes) + ' นาทีในการอ่าน';
+  }
+
+  let renderTimer = null;
+  editor.addEventListener('input', () => {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(renderPreview, 120);
+    updateStatus();
+  });
+
+  /* ---------------- New / Open / Save / Export ---------------- */
+  function sanitizeFilename(name){
+    return (name || 'untitled').trim().replace(/[\\/:*?"<>|]/g, '-') || 'untitled';
+  }
+
+  document.getElementById('btnNew').addEventListener('click', () => {
+    if (editor.value.trim() !== '' && !confirm('เริ่มเอกสารใหม่? การเปลี่ยนแปลงที่ไม่ได้บันทึกจะหายไป')) return;
+    editor.value = '';
+    filenameInput.value = 'เอกสารไม่มีชื่อ';
+    focusAndSync();
+  });
+
+  document.getElementById('btnOpen').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      editor.value = reader.result;
+      filenameInput.value = file.name.replace(/\.(md|markdown|txt)$/i, '');
+      focusAndSync();
+    };
+    reader.readAsText(file);
+    fileInput.value = '';
+  });
+
+  function downloadBlob(content, mime, ext){
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = sanitizeFilename(filenameInput.value) + ext;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function saveMarkdown(){
+    downloadBlob(editor.value, 'text/markdown;charset=utf-8', '.md');
+    const now = new Date();
+    document.getElementById('stSaved').textContent = 'บันทึกล่าสุด: ' + now.toLocaleTimeString('th-TH', { hour:'2-digit', minute:'2-digit' });
+  }
+  document.getElementById('btnSave').addEventListener('click', saveMarkdown);
+
+  document.getElementById('btnExportHtml').addEventListener('click', () => {
+    const title = sanitizeFilename(filenameInput.value);
+    const doc = '<!DOCTYPE html>\n<html lang="th">\n<head>\n<meta charset="UTF-8">\n<title>' + title + '</title>\n' +
+      '<style>\n' +
+      'body{font-family:Sarabun,Tahoma,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;line-height:1.8;color:#23262B;}\n' +
+      'pre{background:#f4f1ea;padding:12px;border-radius:6px;overflow:auto;}\n' +
+      'code{font-family:"JetBrains Mono",monospace;}\n' +
+      ':not(pre)>code{background:#f0dcc0;padding:.15em .4em;border-radius:.3em;}\n' +
+      'blockquote{border-left:4px solid #C8732B;margin-left:0;padding:.2rem 1rem;color:#6B7280;background:#f0dcc0;}\n' +
+      'table{border-collapse:collapse;width:100%;}\n' +
+      'th,td{border:1px solid #E6DCC6;padding:8px;}\n' +
+      'img{max-width:100%;}\n' +
+      '</style>\n</head>\n<body>\n' + preview.innerHTML + '\n</body>\n</html>';
+    downloadBlob(doc, 'text/html;charset=utf-8', '.html');
+  });
+
+  /* ---------------- Theme ---------------- */
+  const htmlEl = document.documentElement;
+  const themeBtn = document.getElementById('btnTheme');
+  const hljsLink = document.getElementById('hljsTheme');
+  function setTheme(theme){
+    htmlEl.setAttribute('data-bs-theme', theme);
+    themeBtn.innerHTML = theme === 'dark' ? '<i class="bi bi-sun"></i>' : '<i class="bi bi-moon-stars"></i>';
+    hljsLink.href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/' +
+      (theme === 'dark' ? 'stackoverflow-dark.min.css' : 'stackoverflow-light.min.css');
+  }
+  themeBtn.addEventListener('click', () => {
+    setTheme(htmlEl.getAttribute('data-bs-theme') === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ---------------- Keyboard shortcuts ---------------- */
+  editor.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (!mod) return;
+    if (e.key.toLowerCase() === 'b'){ e.preventDefault(); actions.bold(); }
+    else if (e.key.toLowerCase() === 'i'){ e.preventDefault(); actions.italic(); }
+    else if (e.key.toLowerCase() === 'k'){ e.preventDefault(); actions.link(); }
+    else if (e.key.toLowerCase() === 's'){ e.preventDefault(); saveMarkdown(); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's'){ e.preventDefault(); saveMarkdown(); }
+  });
+
+  /* ---------------- Drag & drop open ---------------- */
+  editor.addEventListener('dragover', e => e.preventDefault());
+  editor.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      editor.value = reader.result;
+      filenameInput.value = file.name.replace(/\.(md|markdown|txt)$/i, '');
+      focusAndSync();
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------------- Help modal ---------------- */
+  document.getElementById('btnHelp').addEventListener('click', () => {
+    new bootstrap.Modal(document.getElementById('helpModal')).show();
+  });
+
+  /* ---------------- Init ---------------- */
+  document.querySelector('[data-view="split"]').classList.add('active-format');
+  renderPreview();
+  updateStatus();
+})();
+</script>
+</body>
+</html>
